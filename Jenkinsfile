@@ -5,53 +5,59 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
+        stage('Check Environment') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/Gaurav-Coder7102/DemoDockerJenkins.git'
+                bat 'java -version'
+                bat 'javac -version'
+                bat 'git --version'
+                bat 'docker --version'
             }
         }
 
         stage('Compile') {
             steps {
-                sh '''
-                    mkdir -p build/classes
-                    javac -d build/classes src/Main.java
+                bat '''
+                    if not exist build mkdir build
+                    if not exist build\\classes mkdir build\\classes
+
+                    javac -d build\\classes src\\Main.java
                 '''
             }
         }
 
         stage('Package') {
             steps {
-                sh '''
-                    jar --create \
-                    --file build/app.jar \
-                    --main-class Main \
-                    -C build/classes .
+                bat '''
+                    jar --create --file build\\app.jar --main-class Main -C build\\classes .
                 '''
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh '''
-                    docker build \
-                    -t my-java-backend:latest .
+                bat '''
+                    docker build -t java-backend:latest .
                 '''
             }
         }
 
-        stage('Deploy') {
+        stage('Run Container Test') {
             steps {
-                sh '''
-                    docker rm -f java-backend || true
-
-                    docker run -d \
-                    --name java-backend \
-                    my-java-backend:latest
+                bat '''
+                    docker run --rm java-backend:latest
                 '''
             }
         }
 
+    }
+
+    post {
+        success {
+            echo 'Java application built and Docker test completed successfully!'
+        }
+
+        failure {
+            echo 'Build failed. Please check the console output.'
+        }
     }
 }
